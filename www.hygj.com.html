@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>物流查询系统</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;font-family:system-ui}
+body{background:#f5f7fa;padding:20px}
+.container{max-width:900px;margin:0 auto}
+.card{background:white;border-radius:12px;padding:20px;margin-bottom:20px;box-shadow:0 2px 8px #0001}
+h2{color:#222;margin-bottom:15px}
+input,textarea,select{width:100%;padding:10px;margin:8px 0;border:1px solid #ddd;border-radius:6px}
+button{background:#007bff;color:white;border:none;padding:10px 16px;border-radius:6px;cursor:pointer;margin-top:5px}
+button.del{background:#dc3545}
+.logistics-item{padding:12px;border-bottom:1px solid #eee}
+.status{display:inline-block;padding:4px 8px;border-radius:4px;font-size:12px;color:white}
+.wait{background:#6c757d}
+.trans{background:#007bff}
+.arrive{background:#28a745}
+</style>
+</head>
+<body>
+<div class="container">
+
+<div class="card">
+<h2>📦 物流查询</h2>
+<input id="searchNo" placeholder="请输入运单号查询">
+<button onclick="search()">查询</button>
+<div id="result" style="margin-top:15px"></div>
+</div>
+
+<div class="card">
+<h2>➕ 添加物流信息</h2>
+<input id="no" placeholder="运单号">
+<input id="from" placeholder="发货地">
+<input id="to" placeholder="收货地">
+<select id="status">
+<option value="待发货">待发货</option>
+<option value="运输中">运输中</option>
+<option value="已送达">已送达</option>
+</select>
+<input id="time" type="datetime-local">
+<textarea id="desc" placeholder="物流轨迹描述"></textarea>
+<button onclick="save()">保存物流信息</button>
+</div>
+
+<div class="card">
+<h2>📋 物流列表管理</h2>
+<div id="list"></div>
+</div>
+
+</div>
+
+<script>
+const STORAGE_KEY = "logistics_data";
+
+function getData(){
+    let d = localStorage.getItem(STORAGE_KEY);
+    return d ? JSON.parse(d) : [];
+}
+
+function saveData(arr){
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(arr));
+}
+
+function save(){
+    let no = document.getElementById("no").value.trim();
+    let from = document.getElementById("from").value.trim();
+    let to = document.getElementById("to").value.trim();
+    let status = document.getElementById("status").value;
+    let time = document.getElementById("time").value;
+    let desc = document.getElementById("desc").value.trim();
+    if(!no){alert("请填写运单号");return}
+    let list = getData();
+    list.unshift({no,from,to,status,time,desc});
+    saveData(list);
+    alert("保存成功");
+    renderList();
+    clearForm();
+}
+
+function clearForm(){
+    document.getElementById("no").value="";
+    document.getElementById("from").value="";
+    document.getElementById("to").value="";
+    document.getElementById("desc").value="";
+}
+
+function renderList(){
+    let list = getData();
+    let html = "";
+    list.forEach((it,i)=>{
+        let cls = it.status=="已送达"?"arrive":it.status=="运输中"?"trans":"wait";
+        html+=`
+        <div class="logistics-item">
+            <div>运单：${it.no}</div>
+            <div>${it.from} → ${it.to}</div>
+            <div><span class="status ${cls}">${it.status}</span></div>
+            <div>${it.time||''}</div>
+            <div>${it.desc}</div>
+            <button class="del" onclick="del(${i})">删除</button>
+        </div>`;
+    });
+    document.getElementById("list").innerHTML = html;
+}
+
+function del(index){
+    if(!confirm("确定删除？"))return;
+    let list = getData();
+    list.splice(index,1);
+    saveData(list);
+    renderList();
+}
+
+function search(){
+    let kw = document.getElementById("searchNo").value.trim();
+    if(!kw){alert("输入运单号");return}
+    let list = getData();
+    let res = list.find(it=>it.no.includes(kw));
+    if(!res){
+        document.getElementById("result").innerHTML="<p>未找到该运单</p>";
+        return;
+    }
+    let cls = res.status=="已送达"?"arrive":res.status=="运输中"?"trans":"wait";
+    document.getElementById("result").innerHTML=`
+    <div class="logistics-item">
+        <h3>运单信息</h3>
+        <p>运单号：${res.no}</p>
+        <p>路线：${res.from} → ${res.to}</p>
+        <p>状态：<span class="status ${cls}">${res.status}</span></p>
+        <p>时间：${res.time||''}</p>
+        <p>轨迹：${res.desc}</p>
+    </div>`;
+}
+
+renderList();
+</script>
+</body>
+</html>
